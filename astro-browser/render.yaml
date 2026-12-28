@@ -1,0 +1,9 @@
+services:
+  - type: web
+    name: astro-browser
+    runtime: docker
+    plan: free
+    healthCheckPath: /health
+    envVars:
+      - key: ASTRO_BROWSER_CONFIG
+        sync: false
