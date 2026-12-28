@@ -81,6 +81,8 @@ class Browser:
         try:
             start=time.monotonic()
             for i in range(seconds*4):
+                if i%2==0 and getattr(self,'control_poll',None):
+                    for control in await self.control_poll():await self.page.mouse.wheel(0,control['dy'])
                 frame=await self.page.screenshot(type='jpeg',quality=60,timeout=5000)
                 process.stdin.write(frame);await process.stdin.drain()
                 await asyncio.sleep(max(0,start+(i+1)/4-time.monotonic()))
@@ -121,6 +123,13 @@ async def run(config):
     async with async_playwright() as pw:
         browser=Browser();await browser.start(pw)
         print('Browser executor started',flush=True)
+        async def controls():
+            try:
+                r=await asyncio.to_thread(session.get,base+'controls',timeout=3)
+                if r.status_code!=200:return []
+                return [x for x in r.json().get('controls',[]) if isinstance(x.get('dy'),int) and abs(x['dy'])<=1500][:10]
+            except requests.RequestException:return []
+        browser.control_poll=controls
         try:
             while True:
                 try:
@@ -137,6 +146,7 @@ async def run(config):
                         try:
                             path=await asyncio.wait_for(browser.action(job['action'],Path(tmp)),65)
                             meta={'x':browser.x,'y':browser.y}
+                            meta['page']=await browser.page.evaluate('''()=>({title:document.title.slice(0,160),elements:[...document.querySelectorAll('a,button,input,textarea,select,[role="button"]')].filter(e=>e.getAttribute('type')!=='password').map(e=>{const r=e.getBoundingClientRect();return {text:(e.getAttribute('aria-label')||e.getAttribute('placeholder')||e.innerText||e.getAttribute('name')||'').slice(0,90),tag:e.tagName,x:Math.round(r.x+r.width/2),y:Math.round(r.y+r.height/2),visible:r.width>0&&r.height>0&&r.x>=0&&r.y>=0&&r.right<=1280&&r.bottom<=720}}).filter(e=>e.visible).slice(0,45)})''')
                         except Exception as error:
                             # Do not echo URLs, page text or typed secrets into Telegram errors/logs.
                             meta={'error':'Не удалось выполнить действие браузера: '+type(error).__name__}
