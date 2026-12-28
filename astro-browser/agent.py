@@ -50,7 +50,7 @@ class Browser:
             proxy={'server':u.scheme+'://'+u.hostname+(':'+str(u.port) if u.port else '')}
             if u.username:proxy['username']=unquote(u.username)
             if u.password:proxy['password']=unquote(u.password)
-        self.engine=await pw.chromium.launch(headless=True,executable_path=executable,proxy=proxy,chromium_sandbox=True,args=['--disable-dev-shm-usage','--force-webrtc-ip-handling-policy=disable_non_proxied_udp'])
+        self.engine=await pw.chromium.launch(headless=True,executable_path=executable,proxy=proxy,chromium_sandbox=True,ignore_default_args=['--mute-audio'] if os.environ.get('PULSE_SINK')=='astro_browser' else None,args=['--disable-dev-shm-usage','--force-webrtc-ip-handling-policy=disable_non_proxied_udp'])
         await self.reset()
     async def reset(self):
         if self.context:await self.context.close()
@@ -165,3 +165,4 @@ async def run(config,on_browser=None):
 if __name__=='__main__':
     raw=sys.stdin.readline() if not os.environ.get('ASTRO_BROWSER_CONFIG') else os.environ['ASTRO_BROWSER_CONFIG']
     asyncio.run(run(json.loads(raw)))
+
