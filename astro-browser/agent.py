@@ -115,7 +115,7 @@ class Browser:
     async def close(self):
         if self.engine:await self.engine.close()
 
-async def run(config):
+async def run(config,on_browser=None):
     origin=config['origin'].rstrip('/')
     if not origin.startswith('https://'):raise ValueError('Шлюз должен использовать HTTPS')
     base=origin+'/browser-agent/'+config['serverId']+'/'
@@ -123,6 +123,7 @@ async def run(config):
     async with async_playwright() as pw:
         browser=Browser();await browser.start(pw)
         print('Browser executor started',flush=True)
+        if on_browser:on_browser(browser)
         async def controls():
             try:
                 r=await asyncio.to_thread(session.get,base+'controls',timeout=3)
@@ -137,6 +138,7 @@ async def run(config):
                     if response.status_code in (401,404):
                         print('Executor key revoked or project removed; closing browser',flush=True);break
                     response.raise_for_status();body=response.json()
+                    browser.control_enabled=bool(body.get('enabled'))
                     if not body.get('enabled'):
                         if browser.page and browser.page.url!='about:blank':await browser.reset()
                     job=body.get('job')

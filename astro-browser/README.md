@@ -1,11 +1,7 @@
-# ASTRO Browser — Render Free candidate
+# ASTRO Browser on Render Free
 
-Prepared, NOT DEPLOYED. A Render connection and a connected source repository or approved image are still required. This is not proven to work on Render yet: Chromium sandbox support and 512 MB memory must be checked on the real host. Do not disable Chromium sandboxing to fix a failed deployment.
+Private Telegram Mini App browser. The gateway validates Telegram owner identity and issues a 90-second signed, single-use stream ticket. The Render endpoint checks the gateway Origin and ticket, then streams JPEG frames with client acknowledgement to bound delay. It never exposes CDP or receives the Telegram bot token.
 
-The container runs as pwuser, exposes only an HTTP health/wake listener, and launches the existing private ASTRO polling agent. It never takes the Telegram bot token. ASTRO_BROWSER_CONFIG must be a Render secret containing the Agent JSON from the private ASTRO HOST console. Do not commit that JSON.
+Touch taps click; vertical gestures scroll; the keyboard button opens the device keyboard. Commands are sent over the authenticated WebSocket, rather than the gateway screenshot queue. Target up to 3 frames per second, depending on network and CPU. During recording the display stream slows to reduce CPU load. Ten-second silent recordings are delivered to the owner via the gateway.
 
-Use only the Free compute plan and a free workspace. No database, volume or paid worker is declared. Do not add a payment method if an absolute no-charge limit is required; Render can bill excess bandwidth/build usage when a payment method is present.
-
-Free web services sleep after 15 minutes without inbound traffic. Browser tabs/cookies disappear on sleep or restart. Requests can wake the web service, usually with about a minute's cold-start delay. The ASTRO gateway does not yet call this container's authenticated /wake endpoint: automatic wake integration remains pending until a real service URL exists. /health means HTTP is available, not that Chromium is ready. The existing ASTRO browser heartbeat remains the readiness check.
-
-Complete deployment verification: successful build; nonroot sandboxed browser launch; confirmed heartbeat; owner-only Telegram screenshot; click/type/scroll; MP4 recording; sleep and wake test. This kit has only passed Python and shell-independent syntax checks locally, not these end-to-end checks.
+Run as the Dockerfile's nonroot pwuser with Chromium sandbox enabled. ASTRO_BROWSER_CONFIG is a secret, never committed. Free instances sleep when idle, and wake on actual Mini App requests; cold starts can take about a minute. There is no continuous uptime or zero-latency guarantee. Streaming consumes the Render bandwidth allowance. No paid resources are declared.
